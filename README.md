@@ -1,76 +1,140 @@
-# RL Task Router
+# RoutePilot — Adaptive AI Task Router
 
-**Can a small RL policy learn *which tool to call* better than "just use the
-biggest model"?** Yes — in this benchmark it matches an oracle router and
-beats the always-largest-LLM baseline on success rate at **~66% lower cost**.
+RoutePilot is an experimental routing layer that learns which tool or model should handle each AI task while balancing **quality, cost, and latency**.
 
-A custom [Gymnasium](https://gymnasium.farama.org/) environment simulating
-task routing in an agentic pipeline, plus a tabular Q-learning router and
-baselines. Motivated by my
-[AgenticWorkflow_AutomationEngine](https://github.com/vishnu732/AgenticWorkflow_AutomationEngine)
-project, where task→tool routing is hardcoded; here, routing is *learned*.
+This repository is the rigorous contextual-bandit stage of a larger roadmap:
 
-## The environment
+1. Synthetic, reproducible routing benchmark — **this version**
+2. Real prompt dataset and real model/tool executors
+3. FastAPI routing service and telemetry dashboard
+4. Sequential, budget-aware reinforcement learning
+5. Online adaptation, safety policies, and human escalation
 
-Each step, a task arrives (`extraction`, `summarization`, `code_gen`,
-`math`, `classification`, `open_qa`) and the agent routes it to one of four
-tools with very different profiles:
+## Why this version is stronger
 
-| Tool | Good at | Cost | Latency |
-|---|---|---|---|
-| `regex_script` | extraction, classification | 0.02 | 0.05 |
-| `small_llm` | broad but mediocre | 0.10 | 0.30 |
-| `large_llm` | strong generalist | 1.00 | 1.00 |
-| `specialist_api` | code, math | 0.45 | 0.60 |
+The original proof of concept used one Q-learning run and three baselines. This upgrade adds:
 
-`reward = 2·success − 0.5·cost − 0.2·latency`. Tasks arrive i.i.d., so this
-is a **contextual bandit** — implemented as a Gymnasium env so any RL
-algorithm (DQN, PPO) can be dropped in unchanged.
+- Multi-seed evaluation with 95% confidence intervals
+- Q-learning, UCB1, and Thompson Sampling
+- Random, always-cheapest, always-large, oracle-quality, and oracle-reward baselines
+- Shared evaluation scenarios for fair comparisons
+- Expected regret, latency, and cost-per-success metrics
+- Configurable task/tool profiles in JSON
+- Routing-stability analysis across seeds
+- Reproducible CSV, JSON, and PNG outputs
+- Unit tests and installable package structure
+- Optional Gymnasium adapter for future DQN/PPO work
 
-## Results
+## Current environment
 
-400 training episodes, then 200 held-out evaluation episodes
-(12,800 tasks) per policy, seed 0:
+Tasks:
 
-| Policy | Success rate | Cost / task | Reward / task |
-|---|---|---|---|
-| random | 58.2% | 0.393 | 0.870 |
-| always_large (biggest model every time) | 85.4% | 1.000 | 1.007 |
-| **Q-learning router** | **87.2%** | **0.341** | **1.486** |
-| oracle (per-type expected-reward argmax) | 82.5% | 0.190 | 1.491 |
+- extraction
+- summarization
+- code generation
+- mathematics
+- classification
+- open question answering
 
-![Learning curve](results/learning_curve.png)
+Candidate tools:
 
-- The learned router recovers the oracle's routing on **5 of 6 task types**
-  (`results/policy.txt`) and reaches oracle-level reward (within 0.4%).
-- It *out-succeeds* the oracle because the oracle maximises reward (which
-  trades some success away for cost); the router found a near-tie route for
-  `open_qa` that pays a bit more for more successes.
-- The interesting economics: vs. always-largest-model, the router is
-  **+1.8pp success at roughly a third of the cost**.
+- deterministic regex/script
+- small LLM
+- large LLM
+- specialist API
 
-## Reproduce
+The default reward is:
+
+```text
+reward = 2 × success − 0.5 × cost − 0.2 × latency
+```
+
+The probabilities are still synthetic. They are deliberately isolated in `configs/default.json` so they can be replaced later with measurements from real model executions.
+
+## Run
 
 ```bash
-pip install -r requirements.txt
-python train.py --episodes 400 --seed 0
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
+pip install -e .[dev]
+python run_experiment.py
+pytest
 ```
 
-## Files
+For the final 20-seed portfolio benchmark:
 
-```
-task_routing_env.py   # Gymnasium env: tasks, tools, success/cost/latency model
-train.py              # Q-learning + random/always-large/oracle baselines, plots
-results/              # results.json, policy.txt, learning_curve.png
+```bash
+python run_experiment.py --config configs/rigorous.json
 ```
 
-## Limitations & next steps
+For the optional Gymnasium wrapper:
 
-- Success probabilities are synthetic; the natural next step is estimating
-  them from real tool-call logs (e.g. from my agentic workflow engine).
-- Tasks are i.i.d. — no queueing or budget dynamics yet. Adding a per-episode
-  cost *budget* makes it a true sequential RL problem (state = remaining
-  budget), where DQN/PPO should beat the bandit solution.
-- Safety extension: add a high-risk task type where wrong answers are
-  penalised heavily — the router should learn to escalate those to the
-  most reliable tool, a small model of *risk-sensitive routing*.
+```bash
+pip install -e .[rl,dev]
+```
+
+## Outputs
+
+Running the experiment creates:
+
+```text
+results/
+├── benchmark.png
+├── learning_curves.png
+├── per_seed_metrics.csv
+├── routing_stability.csv
+├── routing_stability.txt
+├── run_config.json
+├── summary.csv
+└── summary.json
+```
+
+## Metrics
+
+- Success rate
+- Mean cost per task
+- Mean latency per task
+- Mean reward per task
+- Cost per successful task
+- Mean expected regret relative to the reward oracle
+- Routing agreement across random seeds
+
+## Repository structure
+
+```text
+routepilot/
+├── configs/default.json
+├── routepilot/
+│   ├── config.py
+│   ├── experiment.py
+│   ├── gym_env.py
+│   ├── policies.py
+│   └── simulator.py
+├── tests/
+├── run_experiment.py
+├── pyproject.toml
+└── README.md
+```
+
+## Important interpretation
+
+This stage is a **contextual-bandit benchmark**, not yet a sequential RL system. Each task is independent, so the action does not alter the next state.
+
+The next major version will add a real benchmark dataset and execute actual tools/models. After real execution logs exist, the environment can add remaining budget, retries, deadlines, outages, and workflow progress to create a true sequential decision problem.
+
+## Next milestone: real routing
+
+The next implementation should add:
+
+- A benchmark JSONL file with 300–500 real prompts
+- Deterministic evaluators for extraction, math, JSON, code, and SQL
+- Executor adapters for a script, small model, strong model, and specialist tool
+- Real token cost and wall-clock latency
+- Logged outcomes that replace the synthetic success matrix
+- A shadow-mode API that recommends routes without affecting production
+
+## Product direction
+
+The long-term product is a vendor-neutral routing and observability layer for AI agents:
+
+> Select the lowest-cost tool or model capable of completing each task within quality, safety, and latency constraints.

@@ -1,0 +1,25 @@
+Learned routing stability across seeds
+
+[q_learning]
+extraction      -> regex_script    (100% of seeds)
+summarization   -> small_llm       (50% of seeds)
+code_gen        -> specialist_api  (100% of seeds)
+math            -> specialist_api  (100% of seeds)
+classification  -> regex_script    (75% of seeds)
+open_qa         -> large_llm       (60% of seeds)
+
+[thompson_sampling]
+extraction      -> regex_script    (100% of seeds)
+summarization   -> small_llm       (100% of seeds)
+code_gen        -> specialist_api  (100% of seeds)
+math            -> specialist_api  (100% of seeds)
+classification  -> regex_script    (100% of seeds)
+open_qa         -> small_llm       (95% of seeds)
+
+[ucb1]
+extraction      -> regex_script    (100% of seeds)
+summarization   -> small_llm       (100% of seeds)
+code_gen        -> specialist_api  (100% of seeds)
+math            -> specialist_api  (100% of seeds)
+classification  -> regex_script    (100% of seeds)
+open_qa         -> small_llm       (90% of seeds)

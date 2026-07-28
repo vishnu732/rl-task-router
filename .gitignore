@@ -1,2 +1,12 @@
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+results/*.csv
+results/*.json
+results/*.png
+results/*.txt
+!results/.gitkeep

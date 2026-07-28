@@ -1,0 +1,90 @@
+{
+  "experiment": {
+    "train_steps": 25600,
+    "eval_steps": 12800,
+    "seeds": 20,
+    "epsilon_start": 1.0,
+    "epsilon_end": 0.05,
+    "q_alpha": 0.15,
+    "ucb_exploration": 1.0
+  },
+  "environment": {
+    "task_types": [
+      "extraction",
+      "summarization",
+      "code_gen",
+      "math",
+      "classification",
+      "open_qa"
+    ],
+    "tools": [
+      "regex_script",
+      "small_llm",
+      "large_llm",
+      "specialist_api"
+    ],
+    "task_probabilities": [
+      0.1666667,
+      0.1666667,
+      0.1666667,
+      0.1666667,
+      0.1666666,
+      0.1666666
+    ],
+    "success_probabilities": [
+      [
+        0.95,
+        0.6,
+        0.85,
+        0.4
+      ],
+      [
+        0.05,
+        0.7,
+        0.9,
+        0.3
+      ],
+      [
+        0.02,
+        0.45,
+        0.85,
+        0.92
+      ],
+      [
+        0.1,
+        0.35,
+        0.75,
+        0.95
+      ],
+      [
+        0.8,
+        0.75,
+        0.88,
+        0.5
+      ],
+      [
+        0.01,
+        0.65,
+        0.92,
+        0.35
+      ]
+    ],
+    "costs": [
+      0.02,
+      0.1,
+      1.0,
+      0.45
+    ],
+    "latencies": [
+      0.05,
+      0.3,
+      1.0,
+      0.6
+    ],
+    "reward": {
+      "success_value": 2.0,
+      "cost_weight": 0.5,
+      "latency_weight": 0.2
+    }
+  }
+}
